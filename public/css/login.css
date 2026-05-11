@@ -1,0 +1,127 @@
+ 
+        :root {
+            --btn-blue: #0066AE;
+            --btn-blue-dark: #004f8a;
+            --btn-blue-light: #e8f2fb;
+            --btn-red: #E31E24;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, rgba(9, 9, 9, 0.85) 0%, rgba(9, 9, 9, 0.7) 100%), url('../image/bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        
+
+        /* Decorative circles */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -120px;
+            right: -120px;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -100px;
+            left: -100px;
+            width: 350px;
+            height: 350px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            pointer-events: none;
+        }
+
+        .login-card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            background: linear-gradient(rgba(255, 255, 255, 0.9), rgba(86, 156, 230, 1));
+        }
+
+        .card-header-btn {
+            background: transparent;
+            padding: 2.5rem 2rem 1.5rem;
+            text-align: center;
+            border-bottom: 3px solid rgba(0, 102, 174, 0.1);
+        }
+
+        /* BTN Logo SVG */
+        .btn-logo {
+            display: inline-block;
+            margin-bottom: 0.75rem;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
+        }
+
+        .card-body {
+            padding: 1.75rem 2.5rem 2.5rem;
+            background: transparent;
+        }
+
+        .form-label {
+            color: #444;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .input-group-text {
+            background: var(--btn-blue-light);
+            border-color: #d0dce8;
+            color: var(--btn-blue);
+        }
+
+        .form-control {
+            border-color: #d0dce8;
+        }
+
+        .form-control:focus {
+            border-color: var(--btn-blue);
+            box-shadow: 0 0 0 0.2rem rgba(0, 102, 174, 0.15);
+        }
+
+        .btn-login {
+            background: var(--btn-blue);
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            padding: 0.65rem;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .btn-login:hover {
+            background: var(--btn-blue-dark);
+            color: #fff;
+        }
+
+        .footer-text {
+            text-align: center;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.65);
+            margin-top: 1.5rem;
+        }
+
+        .divider-line {
+            height: 3px;
+            background: linear-gradient(90deg, var(--btn-blue) 70%, var(--btn-red) 100%);
+            border-radius: 0 0 4px 4px;
+        }
+    
