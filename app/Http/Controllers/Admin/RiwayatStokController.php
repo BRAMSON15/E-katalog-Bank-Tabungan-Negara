@@ -7,6 +7,11 @@ use App\Models\StokLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 class RiwayatStokController extends Controller
 {
@@ -40,50 +45,111 @@ class RiwayatStokController extends Controller
         $logs = StokLog::with('barang.kategori', 'permintaan.user')->latest()->get();
         [$labels, $masuk, $keluar] = $this->chartData($periode);
 
-        $filename = 'laporan-riwayat-stok-' . date('Y-m-d') . '.csv';
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
 
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"$filename\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0'
-        ];
+        // Set judul dokumen
+        $sheet->setCellValue('A1', 'LAPORAN RIWAYAT STOK BARANG - PT BANK TABUNGAN NEGARA');
+        $sheet->mergeCells('A1:H1');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('A1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('0066AE');
+        $sheet->getStyle('A1')->getFont()->getColor()->setRGB('FFFFFF');
 
-        $callback = function() use ($logs, $masuk, $keluar) {
-            $file = fopen('php://output', 'w');
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF)); // UTF-8 BOM
+        // Tanggal cetak
+        $sheet->setCellValue('A2', 'Tanggal Cetak: ' . date('d/m/Y H:i'));
+        $sheet->mergeCells('A2:H2');
+        $sheet->getStyle('A2')->getFont()->setItalic(true);
 
-            // Header
-            fputcsv($file, ['LAPORAN RIWAYAT STOK BARANG - PT BANK TABUNGAN NEGARA']);
-            fputcsv($file, ['Tanggal Cetak: ' . date('d/m/Y H:i')]);
-            fputcsv($file, []);
-            fputcsv($file, ['RINGKASAN']);
-            fputcsv($file, ['Total Masuk', array_sum($masuk)]);
-            fputcsv($file, ['Total Keluar', array_sum($keluar)]);
-            fputcsv($file, ['Selisih Netto', array_sum($masuk) - array_sum($keluar)]);
-            fputcsv($file, []);
+        // Ringkasan
+        $sheet->setCellValue('A4', 'RINGKASAN');
+        $sheet->getStyle('A4')->getFont()->setBold(true)->setSize(12);
+        $sheet->getStyle('A4')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('E8F2FB');
 
-            // Tabel Log
-            fputcsv($file, ['Tanggal', 'Barang', 'Kategori', 'Tipe', 'Jumlah', 'Satuan', 'Keterangan', 'ID Permintaan']);
+        $sheet->setCellValue('A5', 'Total Masuk');
+        $sheet->setCellValue('B5', array_sum($masuk));
+        $sheet->setCellValue('A6', 'Total Keluar');
+        $sheet->setCellValue('B6', array_sum($keluar));
+        $sheet->setCellValue('A7', 'Selisih Netto');
+        $sheet->setCellValue('B7', array_sum($masuk) - array_sum($keluar));
 
-            foreach ($logs as $log) {
-                fputcsv($file, [
-                    $log->created_at->format('d/m/Y H:i'),
-                    $log->barang->nama_barang,
-                    $log->barang->kategori->nama_kategori ?? '-',
-                    ucfirst($log->tipe),
-                    $log->jumlah,
-                    $log->barang->satuan,
-                    $log->keterangan ?? '-',
-                    $log->permintaan_id ?? '-'
-                ]);
+        // Style untuk ringkasan
+        $sheet->getStyle('A5:B7')->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        $sheet->getStyle('A5:A7')->getFont()->setBold(true);
+        $sheet->getStyle('B5:B7')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+
+        // Header tabel
+        $headers = ['Tanggal', 'Barang', 'Kategori', 'Tipe', 'Jumlah', 'Satuan', 'Keterangan', 'ID Permintaan'];
+        $row = 9;
+        
+        $columns = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+        foreach ($headers as $index => $header) {
+            $sheet->setCellValue($columns[$index] . $row, $header);
+        }
+
+        // Style header tabel
+        $sheet->getStyle('A9:H9')->getFont()->setBold(true);
+        $sheet->getStyle('A9:H9')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('0066AE');
+        $sheet->getStyle('A9:H9')->getFont()->getColor()->setRGB('FFFFFF');
+        $sheet->getStyle('A9:H9')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('A9:H9')->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+
+        // Data tabel
+        $row = 10;
+        foreach ($logs as $log) {
+            $sheet->setCellValue('A' . $row, $log->created_at->format('d/m/Y H:i'));
+            $sheet->setCellValue('B' . $row, $log->barang->nama_barang);
+            $sheet->setCellValue('C' . $row, $log->barang->kategori->nama_kategori ?? '-');
+            $sheet->setCellValue('D' . $row, ucfirst($log->tipe));
+            $sheet->setCellValue('E' . $row, $log->jumlah);
+            $sheet->setCellValue('F' . $row, $log->barang->satuan);
+            $sheet->setCellValue('G' . $row, $log->keterangan ?? '-');
+            $sheet->setCellValue('H' . $row, $log->permintaan_id ?? '-');
+
+            // Warna baris bergantian
+            if ($row % 2 == 0) {
+                $sheet->getStyle('A' . $row . ':H' . $row)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F8FBFF');
             }
 
-            fclose($file);
-        };
+            // Warna berdasarkan tipe
+            if ($log->tipe == 'masuk') {
+                $sheet->getStyle('D' . $row)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('ECFDF5');
+                $sheet->getStyle('D' . $row)->getFont()->getColor()->setRGB('065F46');
+            } else {
+                $sheet->getStyle('D' . $row)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FEF2F2');
+                $sheet->getStyle('D' . $row)->getFont()->getColor()->setRGB('991B1B');
+            }
 
-        return Response::stream($callback, 200, $headers);
+            $row++;
+        }
+
+        // Border untuk semua data
+        $lastRow = $row - 1;
+        $sheet->getStyle('A9:H' . $lastRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+
+        // Alignment untuk kolom angka
+        $sheet->getStyle('E10:E' . $lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $sheet->getStyle('H10:H' . $lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        // Auto width untuk semua kolom
+        foreach (range('A', 'H') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // Set tinggi baris header
+        $sheet->getRowDimension(1)->setRowHeight(25);
+        $sheet->getRowDimension(9)->setRowHeight(20);
+
+        $filename = 'laporan-riwayat-stok-' . date('Y-m-d') . '.xlsx';
+
+        // Output file
+        $writer = new Xlsx($spreadsheet);
+        
+        return response()->streamDownload(function() use ($writer) {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
     private function chartData(string $periode): array

@@ -15,7 +15,7 @@
                 </li>
                 <li>
                     <a class="dropdown-item" href="{{ route('admin.riwayat-stok.export-excel', ['periode' => $periode]) }}">
-                        <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>Export Excel (CSV)
+                        <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>Export Excel (.xlsx)
                     </a>
                 </li>
                 <li><hr class="dropdown-divider"></li>
